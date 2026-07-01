@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+logs/
+uploads/
+*.log
+.env
+.env.local
+.DS_Store
+.scratch/
+prisma/migrations/dev.db*

@@ -1,0 +1,82 @@
+// Prisma schema for the Express template.
+// Three generic entities — User, Resource, Transaction — meant to be replaced
+// when you build a real app. See CONTEXT.md ("Domain model") and ADR-0002.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+/// The auth subject and owner of things. Roles are deliberately simple: ADMIN | USER.
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  name             String
+  password         String? // null for OAuth-only users
+  role             Role      @default(USER)
+  provider         String? // e.g. "google"
+  providerId       String?   @unique
+  resetToken       String? // sha256 hash of the reset token
+  resetTokenExpiry DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  resources    Resource[]
+  transactions Transaction[]
+
+  @@index([email])
+}
+
+/// The generic "ownable thing". Neutral stand-in for a domain entity.
+/// Demonstrates the canonical vertical slice + ownership-based RBAC + uploads.
+model Resource {
+  id          String   @id @default(uuid())
+  ownerId     String
+  name        String
+  description String?
+  attachments String[] @default([]) // storage keys/URLs from StorageService
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@index([ownerId])
+}
+
+/// The generic "payment event". Home for the Stripe + PDF receipt + email batteries.
+model Transaction {
+  id              String            @id @default(uuid())
+  userId          String
+  resourceId      String?
+  amount          Float
+  currency        String            @default("usd")
+  status          TransactionStatus @default(PENDING)
+  stripeSessionId String?           @unique
+  receiptUrl      String? // storage key/URL of the generated PDF receipt
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource Resource? @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([resourceId])
+  @@index([status])
+}
