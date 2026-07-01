@@ -10,8 +10,8 @@ codebase stays pattern-matchable for the next agent. This page walks the CLI.
 npm run gen feature <name>
 ```
 
-Then implement the generated stubs, wire the route into the app router, and run
-the tests. That's the whole loop.
+Then implement the generated stubs and run the tests — the route is auto-mounted
+for you. That's the whole loop.
 
 ## Step 1 — generate the slice
 
@@ -23,17 +23,21 @@ npm run gen feature booking
 five-layer [vertical slice](./conventions.md) for `<name>`:
 
 ```
-src/routes/booking.Route.ts          # HTTP wiring + middleware chain
-src/controllers/booking.Controller.ts # thin, asyncHandler-wrapped
-src/services/booking.Service.ts       # class BookingService { static async ... }
-src/validators/booking.Validator.ts   # Zod schemas
-src/transformers/booking.Transform.ts # DB entity → API DTO (pure)
-src/controllers/booking.test.ts        # mocked-Prisma test (main suite)
+src/routes/booking.Route.ts                  # HTTP wiring + middleware chain
+src/controllers/booking.Controller.ts        # thin, asyncHandler-wrapped
+src/services/booking.Service.ts              # class BookingService { static async ... }
+src/validators/booking.Validator.ts          # Zod schemas
+src/transformers/booking.Transform.ts        # DB entity → API DTO (pure)
+src/services/__tests__/booking.Service.test.ts # mocked-Prisma test (main suite)
 ```
 
+It **also injects** the import and `router.use("/bookings", bookingRoutes)` into
+`src/routes/index.ts` at the plop anchors — so the feature is mounted the moment
+it's generated. **Do not** add that line yourself; it would double-mount.
+
 Names, layer suffixes, the `Service` class, the envelope usage, `asyncHandler`
-wrapping, and the mocked test pattern are all filled in for you — this is exactly
-why the CLI exists.
+wrapping, the auto-mount, and the mocked test pattern are all filled in for you —
+this is exactly why the CLI exists.
 
 > Prefer generating a **whole feature** with `feature`. Per-layer generators exist
 > for the rarer case of adding a single missing layer to an existing slice — run
@@ -45,7 +49,8 @@ Follow [conventions.md](./conventions.md) and mirror the `Resource` slice (the
 source of truth):
 
 1. **Validator** — define `create<Name>Schema` / `update<Name>Schema` /
-   `list<Name>Schema` in Zod.
+   `list<Name>QuerySchema` in Zod, and export the inferred `Create<Name>Body`
+   etc. types.
 2. **Service** — put business logic and all writes in
    `class <Name>Service { static async ... }`, using the Prisma singleton and
    throwing typed errors from `src/utils/errors.ts`.
@@ -53,18 +58,25 @@ source of truth):
    `try/catch`), respond via `res.ok(dto, meta?)` / `res.fail(...)`. Simple reads
    may hit Prisma directly; anything more goes to the service. **Stay under 400
    lines** (lint-enforced).
-4. **Transform** — a pure `to<Name>Dto` that strips internal fields; apply with
-   `transform(data, fn)`.
+4. **Transform** — a pure `<name>Transform` (e.g. `bookingTransform`) that strips
+   internal fields and serializes dates; apply with `transform(data, fn)`.
 5. **Route** — compose the middleware chain: `authenticate`,
    `validate(schema, source?)`, and `requireAdmin` / `requireOwnership(model)` as
    needed, mapping HTTP verbs to controller methods.
 
-## Step 3 — wire the route into the app
+## Step 3 — add a Prisma model (if needed)
 
-Register `booking.Route.ts` on the main app router (see how `resource.Route.ts` is
-mounted). Prisma models are defined in `prisma/schema.prisma`; if your feature
-needs a new model, add it there and run `npm run migrate:dev` before implementing
-the service.
+The route is already mounted (the CLI did it). If your feature needs a new table,
+generate the model and migrate:
+
+```bash
+npm run gen model booking     # appends a model to prisma/schema.prisma at the anchor
+npm run migrate:dev           # creates + applies the migration, regenerates the client
+```
+
+The generated model has `id` (uuid), `ownerId`, and timestamps so it works with
+`requireOwnership` out of the box. Add your own columns, then re-run
+`migrate:dev`.
 
 ## Step 4 — test
 
@@ -73,9 +85,9 @@ npm test                 # mocked-Prisma unit/integration suite (fast)
 npm run test:smoke       # optional: real-DB smoke tests for critical paths
 ```
 
-The generated `booking.test.ts` imports `prismaMock` from `test/setup.ts`. Program
-return values on it, assert your controller/service behavior, and grow coverage
-toward the soft 80% goal (ADR-0006).
+The generated `src/services/__tests__/booking.Service.test.ts` imports `prismaMock`
+from `test/setup.ts`. Program return values on it, assert your service behavior,
+and grow coverage toward the soft 80% goal (ADR-0006).
 
 ## Step 5 — verify before commit
 

@@ -18,19 +18,29 @@ A feature is implemented across **five fixed layers**, one file per layer, named
 | **Validator**  | `{feature}.Validator.ts`    | `src/validators/`    | Zod schemas for body/query/params                |
 | **Transform**  | `{feature}.Transform.ts`    | `src/transformers/`  | DB entity → API shape (pure function)            |
 
-The slice's mocked test lives alongside as `{feature}.test.ts` (main suite; see
+The slice's mocked test is generated at
+`src/services/__tests__/{feature}.Service.test.ts` (main suite; see
 [Testing](#testing)).
 
 ## Naming
 
-- **Feature name**: lowerCamel or kebab, singular (`resource`, `transaction`).
-- **Files**: `{feature}.{Layer}.ts` with the layer capitalized exactly as above
-  (`resource.Controller.ts`, not `resource.controller.ts`).
-- **Service class**: `export class {Feature}Service` in PascalCase
-  (`ResourceService`), methods are `static async`.
-- **Validator schemas**: `create{Feature}Schema`, `update{Feature}Schema`,
-  `list{Feature}Schema`.
-- **Transformer**: `to{Feature}Dto` (or similar) — a pure function.
+These names are exact — the CLI emits them and controllers import them by these
+identifiers, so a typo (e.g. `toResourceDto` instead of `resourceTransform`)
+breaks compilation. When in doubt, grep the `Resource` slice.
+
+- **Feature name**: lowerCamel, singular (`resource`, `transaction`). A two-word
+  name like `blog post` becomes `blogPost` in identifiers, `blog-post` in the
+  route path, `blogPosts` when pluralized for the mount.
+- **Files**: `{feature}.{Layer}.ts` with the layer capitalized exactly
+  (`resource.Controller.ts`, not `resource.controller.ts`). The file stem is
+  **camelCase** even though the class inside is PascalCase.
+- **Service class**: `export class {Feature}Service` (PascalCase: `ResourceService`),
+  methods are `static async`. File is `{feature}.Service.ts` (camelCase stem).
+- **Validator schemas** (exact): `create{Feature}Schema`, `update{Feature}Schema`,
+  `list{Feature}QuerySchema` — note the `Query` in the list schema. Plus inferred
+  types `Create{Feature}Body`, `Update{Feature}Body`, `List{Feature}Query`.
+- **Transformer**: `{feature}Transform` (camelCase, e.g. `resourceTransform`) — a
+  pure function `(row: {Feature}Row) => {Feature}Dto`. **Not** `to{Feature}Dto`.
 
 ## The response envelope
 
@@ -112,10 +122,12 @@ Compose these middlewares in the route chain:
 
 ## Transformers
 
-Pure functions: DB entity in, API DTO out. No side effects, no Prisma. Apply them
-via `transform(data, fn)` (`src/utils/transform.ts`), which handles
-array / single / null uniformly. Never return a raw Prisma entity from a
-controller — strip internal fields (e.g. `password`) in the transformer.
+Pure functions named `{feature}Transform` (e.g. `resourceTransform`): DB entity in,
+API DTO out. No side effects, no Prisma. Declare a `{Feature}Row` input interface
+and a `{Feature}Dto` output interface alongside. Apply via `transform(data, fn)`
+(`src/utils/transform.ts`), which handles array / single / null uniformly. Never
+return a raw Prisma entity from a controller — strip internal fields (e.g.
+`password`) and serialize dates (`.toISOString()`) in the transformer.
 
 ## Services
 
@@ -131,6 +143,94 @@ controller — strip internal fields (e.g. `password`) in the transformer.
   programs return values. Fast, no DB.
 - **Smoke suite** (`npm run test:smoke`): a few `*.smoke.test.ts` against a real
   Postgres for critical paths only. See ADR-0006.
+
+## A complete slice at a glance
+
+This is the exact shape of every layer, distilled from the real `Resource` slice.
+Copy these patterns; don't invent variations.
+
+**Route** — compose middleware, map verbs to controllers:
+
+```ts
+router.get("/", authenticate, validate(listResourceQuerySchema, "query"), listResources);
+router.post("/", authenticate, validate(createResourceSchema), createResource);
+router.get("/:id", authenticate, getResource);
+router.patch("/:id", authenticate, requireOwnership("resource"), validate(updateResourceSchema), updateResource);
+router.delete("/:id", authenticate, requireOwnership("resource"), deleteResource);
+export default router;
+```
+
+**Controller** — thin, `asyncHandler`-wrapped, throws typed errors, `res.ok` only:
+
+```ts
+export const createResource = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.user) throw new AuthenticationError();
+  const body = req.body as CreateResourceBody;          // already validated by the Route
+  const created = await ResourceService.create(req.user.id, body);
+  res.status(201);                                       // 201: set status BEFORE res.ok
+  return res.ok(transform(created, resourceTransform));  // always transform before enveloping
+});
+```
+
+**Service** — static class, Prisma singleton, throws typed errors:
+
+```ts
+export class ResourceService {
+  static async getById(id: string) {
+    const found = await prisma.resource.findUnique({ where: { id } });
+    if (!found) throw new NotFoundError("Resource not found");
+    return found;
+  }
+  static async create(ownerId: string, data: CreateResourceInput) {
+    return prisma.resource.create({ data: { ...data, ownerId } });
+  }
+}
+```
+
+**Validator** — Zod schemas + inferred types (the controller imports the types):
+
+```ts
+export const createResourceSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  description: z.string().trim().max(2000).optional(),
+});
+export type CreateResourceBody = z.infer<typeof createResourceSchema>;
+```
+
+**Transform** — pure `Row → Dto`, drops internals, serializes dates:
+
+```ts
+export const resourceTransform = (row: ResourceRow): ResourceDto => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  ownerId: row.ownerId,
+  createdAt: row.createdAt.toISOString(),
+});
+```
+
+## Common mistakes (an AI checklist)
+
+Before finishing a slice, confirm you did **not** do any of these:
+
+- ❌ **`try/catch` in a controller.** Wrap in `asyncHandler` and `throw` a typed
+  error instead — the terminal handler builds the envelope.
+- ❌ **Building an error response by hand** (`res.status(404).json(...)`). Throw
+  `NotFoundError`; never hand-assemble `{ success: false }`.
+- ❌ **Returning a raw Prisma row.** Always `transform(row, {feature}Transform)`
+  before `res.ok`.
+- ❌ **`res.ok(data); res.status(201)`** in that order. Set the status **first**.
+- ❌ **Validating inside the controller.** Validation is a Route-layer
+  `validate(schema, source)`; the controller receives already-parsed input.
+- ❌ **`toResourceDto` / `resource.controller.ts` / `listResourceSchema`.** The
+  real names are `resourceTransform`, `resource.Controller.ts`,
+  `listResourceQuerySchema`. Match them exactly.
+- ❌ **Manually mounting the router in `routes/index.ts`.** `gen feature`
+  auto-injects at the anchors; a manual `router.use` double-mounts.
+- ❌ **Writing multi-step logic or any write in the controller.** That belongs in
+  the Service. Controllers may only do a *simple* read.
+- ❌ **Re-instantiating `prisma` / `redis` / `env`.** Import the singletons from
+  `src/config/`.
 
 ## The canonical example
 

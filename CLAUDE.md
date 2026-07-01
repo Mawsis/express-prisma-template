@@ -10,6 +10,18 @@ backend template**. Its whole point is predictability: every feature is a
 inventing structure. Decisions and domain language live in `CONTEXT.md` and
 `docs/adr/`; the how-to lives in `docs/`.
 
+## Before you write code (pre-flight)
+
+1. **Adding a feature? Run `npm run gen feature <name>` — do not hand-write it.**
+   The CLI emits all five layers, a test, and auto-mounts the route.
+2. **Mirror the `Resource` slice.** It is the source of truth; when this doc and
+   the code disagree, the code wins. `grep` it for exact names.
+3. **Never build a response by hand.** `res.ok(data)` / throw a typed error.
+4. **Never re-instantiate `prisma`, `redis`, or `env`** — import the singletons
+   from `src/config/`.
+5. **Before you finish:** `npm run lint && npm test && npm run build` must pass.
+   Lint enforces the 400-line controller cap; a red build is not done.
+
 ## The vertical-slice recipe (in one paragraph)
 
 A feature is implemented across five fixed layers, one file per layer named

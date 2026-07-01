@@ -1,0 +1,37 @@
+---
+description: Core conventions for this Express + TypeScript + Prisma template. Always apply.
+globs:
+  - "src/**/*.ts"
+alwaysApply: true
+---
+
+# Express Template — conventions for AI edits
+
+Full detail lives in **`CLAUDE.md`** and **`docs/conventions.md`**. Read them. The
+`Resource` slice under `src/` is the source of truth — when docs and code disagree,
+the code wins.
+
+## Non-negotiables
+
+- **Add a feature with the CLI:** `npm run gen feature <name>`. It scaffolds all
+  five layers, a test, and auto-mounts the route in `src/routes/index.ts`. Do NOT
+  hand-write slices and do NOT manually add `router.use(...)` (it double-mounts).
+- **Vertical slice = 5 files**, `{feature}.{Layer}.ts` (camelCase stem):
+  `Route` → `Controller` → `Service` → `Validator` → `Transform`.
+- **Response envelope, every response:** success `{ success, data, error: null, meta? }`,
+  error `{ success: false, data: null, error }`. Controllers respond only via
+  `res.ok(data, meta?)`; for errors, **throw a typed error** from `src/utils/errors.ts`
+  (`NotFoundError`, `ForbiddenError`, …) — never build the JSON by hand.
+- **Controllers are thin:** wrap in `asyncHandler` (no `try/catch`), throw typed
+  errors, `transform(row, {feature}Transform)` before `res.ok`. Business logic and
+  all writes go in the `{Feature}Service` (`static async` methods). Controllers stay
+  under 400 lines (lint-enforced).
+- **Singletons only:** import `prisma`, `redis`, `env` from `src/config/`; never
+  re-instantiate.
+- **Exact names:** transformer is `resourceTransform` (not `toResourceDto`); list
+  schema is `listResourceQuerySchema` (not `listResourceSchema`); files are
+  `resource.Controller.ts` (not `resource.controller.ts`).
+
+## Before finishing
+
+`npm run lint && npm test && npm run build` must all pass.
