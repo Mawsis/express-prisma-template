@@ -1,0 +1,30 @@
+import { z } from "zod";
+
+/**
+ * {{pascalCase name}} validators — Zod schemas fed to the validate() middleware.
+ * `validate(schema, source)` replaces req[source] with the parsed value, so the
+ * inferred *Body / *Query types below are what controllers actually receive.
+ */
+
+export const create{{pascalCase name}}Schema = z.object({
+  name: z.string().trim().min(1, "name is required").max(255),
+  description: z.string().trim().max(2000).optional(),
+});
+
+export const update{{pascalCase name}}Schema = z
+  .object({
+    name: z.string().trim().min(1).max(255).optional(),
+    description: z.string().trim().max(2000).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided",
+  });
+
+export const {{camelCase name}}ListQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(100).default(20),
+});
+
+export type Create{{pascalCase name}}Body = z.infer<typeof create{{pascalCase name}}Schema>;
+export type Update{{pascalCase name}}Body = z.infer<typeof update{{pascalCase name}}Schema>;
+export type {{pascalCase name}}ListQuery = z.infer<typeof {{camelCase name}}ListQuerySchema>;

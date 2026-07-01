@@ -16,9 +16,14 @@ const redis = new Redis({
   host: env.REDIS_HOST,
   port: env.REDIS_PORT,
   lazyConnect: false,
-  maxRetriesPerRequest: 2,
-  enableOfflineQueue: false,
-  retryStrategy: (times) => (times > 5 ? null : Math.min(times * 200, 2000)),
+  maxRetriesPerRequest: 3,
+  // enableOfflineQueue stays TRUE (the ioredis default): commands issued before
+  // the connection is ready queue rather than throw synchronously. This is what
+  // lets components that fire a command at construction time (e.g. rate-limit-redis
+  // loading its Lua script) start up when Redis is briefly unavailable, instead of
+  // crashing the process at boot. Bounded by maxRetriesPerRequest + retryStrategy.
+  enableOfflineQueue: true,
+  retryStrategy: (times) => (times > 10 ? null : Math.min(times * 200, 2000)),
 });
 
 let ready = false;

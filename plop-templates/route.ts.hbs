@@ -1,0 +1,26 @@
+import { Router } from "express";
+import { authenticate } from "../middlewares/authenticate";
+import { asyncHandler } from "../utils/asyncHandler";
+
+/**
+ * {{pascalCase name}} routes (single-layer stub from `npm run gen route`).
+ *
+ * Mount it in src/routes/index.ts:
+ *   import {{camelCase name}}Routes from "./{{camelCase name}}.Route";
+ *   router.use("/{{kebabCase (pluralize name)}}", {{camelCase name}}Routes);
+ *
+ * Handlers respond ONLY via res.ok / res.fail. Wrap async handlers in
+ * asyncHandler and throw typed errors instead of using try/catch.
+ */
+const router = Router();
+
+router.get(
+  "/",
+  authenticate,
+  asyncHandler(async (_req, res) => {
+    // TODO: call a service and shape rows through a transformer.
+    return res.ok([]);
+  }),
+);
+
+export default router;

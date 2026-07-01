@@ -1,0 +1,104 @@
+import { PrismaClient } from "@prisma/client";
+import { mockDeep, mockReset, DeepMockProxy } from "jest-mock-extended";
+import { {{pascalCase name}}Service } from "../{{camelCase name}}.Service";
+import { NotFoundError } from "../../utils/errors";
+
+/**
+ * Mocked-Prisma unit test for {{pascalCase name}}Service (ADR-0006 main suite: fast, no DB).
+ *
+ * The prisma singleton (src/config/prisma.ts, default export) is replaced with a
+ * deep mock so we assert the service's query shape and error behaviour without a
+ * database. Real query wiring is covered separately by the smoke tests.
+ */
+jest.mock("../../config/prisma", () => ({
+  __esModule: true,
+  default: mockDeep<PrismaClient>(),
+}));
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+import prisma from "../../config/prisma";
+const prismaMock = prisma as unknown as DeepMockProxy<PrismaClient>;
+
+// The generated model's delegate (e.g. prisma.{{camelCase name}}) exists once you have
+// run `npm run gen model` + `npm run migrate:dev`. Cast keeps the stub compiling
+// before the model is added to schema.prisma.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const delegate = (prismaMock as any).{{camelCase name}};
+
+const sampleRow = {
+  id: "00000000-0000-0000-0000-000000000001",
+  ownerId: "owner-1",
+  name: "Sample {{pascalCase name}}",
+  description: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+beforeEach(() => {
+  mockReset(prismaMock);
+});
+
+describe("{{pascalCase name}}Service", () => {
+  describe("getById", () => {
+    it("returns the row when it exists", async () => {
+      delegate.findUnique.mockResolvedValue(sampleRow);
+
+      const result = await {{pascalCase name}}Service.getById(sampleRow.id);
+
+      expect(result).toEqual(sampleRow);
+      expect(delegate.findUnique).toHaveBeenCalledWith({
+        where: { id: sampleRow.id },
+      });
+    });
+
+    it("throws NotFoundError when the row is missing", async () => {
+      delegate.findUnique.mockResolvedValue(null);
+
+      await expect({{pascalCase name}}Service.getById("missing")).rejects.toBeInstanceOf(
+        NotFoundError,
+      );
+    });
+  });
+
+  describe("list", () => {
+    it("returns items and total, paginated", async () => {
+      delegate.findMany.mockResolvedValue([sampleRow]);
+      delegate.count.mockResolvedValue(1);
+
+      const result = await {{pascalCase name}}Service.list({ page: 1, pageSize: 20 });
+
+      expect(result).toEqual({ items: [sampleRow], total: 1 });
+      expect(delegate.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 0, take: 20 }),
+      );
+    });
+  });
+
+  describe("create", () => {
+    it("creates a row owned by the caller", async () => {
+      delegate.create.mockResolvedValue(sampleRow);
+
+      const result = await {{pascalCase name}}Service.create("owner-1", {
+        name: "Sample {{pascalCase name}}",
+      });
+
+      expect(result).toEqual(sampleRow);
+      expect(delegate.create).toHaveBeenCalledWith({
+        data: { name: "Sample {{pascalCase name}}", ownerId: "owner-1" },
+      });
+    });
+  });
+
+  describe("remove", () => {
+    it("deletes an existing row", async () => {
+      delegate.findUnique.mockResolvedValue(sampleRow);
+      delegate.delete.mockResolvedValue(sampleRow);
+
+      await {{pascalCase name}}Service.remove(sampleRow.id);
+
+      expect(delegate.delete).toHaveBeenCalledWith({
+        where: { id: sampleRow.id },
+      });
+    });
+  });
+});

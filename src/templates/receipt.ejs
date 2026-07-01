@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Receipt <%= transactionId %></title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        color: #1f2937;
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid #111827;
+        padding-bottom: 16px;
+        margin-bottom: 32px;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 26px;
+        letter-spacing: 1px;
+      }
+      .brand { font-weight: 700; font-size: 18px; }
+      .muted { color: #6b7280; font-size: 12px; }
+      .meta {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 28px;
+      }
+      .meta td { padding: 6px 0; vertical-align: top; }
+      .meta td.label { color: #6b7280; width: 40%; }
+      .amount-box {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 20px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 28px;
+      }
+      .amount-box .label { color: #6b7280; text-transform: uppercase; font-size: 12px; }
+      .amount-box .value { font-size: 24px; font-weight: 700; }
+      .status {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: #ecfdf5;
+        color: #047857;
+      }
+      .footer {
+        margin-top: 40px;
+        padding-top: 16px;
+        border-top: 1px solid #e5e7eb;
+        color: #9ca3af;
+        font-size: 12px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div>
+        <div class="brand"><%= brandName || "Your Company" %></div>
+        <div class="muted"><%= brandTagline || "Official payment receipt" %></div>
+      </div>
+      <div style="text-align: right">
+        <h1>RECEIPT</h1>
+        <div class="muted">#<%= transactionId %></div>
+      </div>
+    </div>
+
+    <table class="meta">
+      <tr>
+        <td class="label">Receipt number</td>
+        <td><%= transactionId %></td>
+      </tr>
+      <tr>
+        <td class="label">Date</td>
+        <td><%= date %></td>
+      </tr>
+      <% if (typeof customerName !== "undefined" && customerName) { %>
+      <tr>
+        <td class="label">Billed to</td>
+        <td><%= customerName %></td>
+      </tr>
+      <% } %>
+      <% if (typeof description !== "undefined" && description) { %>
+      <tr>
+        <td class="label">Description</td>
+        <td><%= description %></td>
+      </tr>
+      <% } %>
+      <tr>
+        <td class="label">Status</td>
+        <td><span class="status"><%= status || "COMPLETED" %></span></td>
+      </tr>
+    </table>
+
+    <div class="amount-box">
+      <span class="label">Amount paid</span>
+      <span class="value"><%= amount %> <%= (currency || "").toUpperCase() %></span>
+    </div>
+
+    <div class="footer">
+      Thank you for your payment. This receipt was generated automatically
+      on <%= date %>.
+    </div>
+  </body>
+</html>

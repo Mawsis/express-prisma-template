@@ -1,0 +1,75 @@
+import prisma from "../config/prisma";
+import { NotFoundError } from "../utils/errors";
+
+/**
+ * {{pascalCase name}}Service — business logic + Prisma access for the {{camelCase name}} slice.
+ *
+ * Services own writes and any multi-step logic; controllers stay thin and may do
+ * only simple reads (see CONTEXT.md "Controller/Service boundary"). Every method
+ * is static and throws typed errors (NotFoundError, ...) the error handler renders.
+ */
+
+export interface List{{pascalCase name}}Options {
+  page: number;
+  pageSize: number;
+  ownerId?: string;
+}
+
+export interface Create{{pascalCase name}}Input {
+  name: string;
+  description?: string;
+}
+
+export interface Update{{pascalCase name}}Input {
+  name?: string;
+  description?: string;
+}
+
+export class {{pascalCase name}}Service {
+  /** Page through {{camelCase (pluralize name)}}, optionally scoped to an owner. Returns rows + total. */
+  static async list(options: List{{pascalCase name}}Options) {
+    const { page, pageSize, ownerId } = options;
+    const where = ownerId ? { ownerId } : {};
+
+    const [items, total] = await Promise.all([
+      prisma.{{camelCase name}}.findMany({
+        where,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.{{camelCase name}}.count({ where }),
+    ]);
+
+    return { items, total };
+  }
+
+  /** Fetch one {{camelCase name}} by id, or throw NotFoundError. */
+  static async getById(id: string) {
+    const found = await prisma.{{camelCase name}}.findUnique({ where: { id } });
+    if (!found) throw new NotFoundError("{{pascalCase name}} not found");
+    return found;
+  }
+
+  /** Create a {{camelCase name}} owned by the given user. */
+  static async create(ownerId: string, input: Create{{pascalCase name}}Input) {
+    return prisma.{{camelCase name}}.create({
+      data: { ...input, ownerId },
+    });
+  }
+
+  /** Update a {{camelCase name}}. Throws NotFoundError if it does not exist. */
+  static async update(id: string, input: Update{{pascalCase name}}Input) {
+    await {{pascalCase name}}Service.getById(id);
+    return prisma.{{camelCase name}}.update({
+      where: { id },
+      data: input,
+    });
+  }
+
+  /** Delete a {{camelCase name}}. Throws NotFoundError if it does not exist. */
+  static async remove(id: string): Promise<void> {
+    await {{pascalCase name}}Service.getById(id);
+    await prisma.{{camelCase name}}.delete({ where: { id } });
+  }
+}

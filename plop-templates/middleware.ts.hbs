@@ -1,0 +1,21 @@
+import { Request, Response, NextFunction } from "express";
+
+/**
+ * {{camelCase name}} middleware (single-layer stub from `npm run gen middleware`).
+ *
+ * Middleware must call next() to continue, or next(err) with a typed error
+ * (AppError subclass) to hand control to the terminal error handler — it must NOT
+ * build a response envelope itself. Do not swallow errors silently.
+ *
+ * Wire it into a route chain, e.g.:
+ *   router.get("/", {{camelCase name}}, controller);
+ */
+export const {{camelCase name}} = (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+): void => {
+  // TODO: implement. Throw/next() a typed error from ../utils/errors on failure.
+  void req;
+  next();
+};

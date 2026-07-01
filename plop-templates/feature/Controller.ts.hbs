@@ -1,0 +1,77 @@
+import { Request, Response } from "express";
+import { asyncHandler } from "../utils/asyncHandler";
+import { transform } from "../utils/transform";
+import { AuthenticationError } from "../utils/errors";
+import { PaginationMeta } from "../types/api";
+import { {{pascalCase name}}Service } from "../services/{{camelCase name}}.Service";
+import { {{camelCase name}}Transform } from "../transformers/{{camelCase name}}.Transform";
+import {
+  Create{{pascalCase name}}Body,
+  Update{{pascalCase name}}Body,
+  {{pascalCase name}}ListQuery,
+} from "../validators/{{camelCase name}}.Validator";
+
+/**
+ * {{pascalCase name}} controllers — thin. Each is wrapped in asyncHandler (so it may throw
+ * typed errors instead of try/catch), delegates writes/logic to {{pascalCase name}}Service,
+ * shapes rows through {{camelCase name}}Transform, and responds ONLY via res.ok / res.fail.
+ *
+ * Ownership is enforced at the route layer with requireOwnership("{{camelCase name}}") — see
+ * {{camelCase name}}.Route.ts — so the mutating handlers below assume the guard already ran.
+ */
+
+/** GET /{{kebabCase (pluralize name)}} — paginated list with pagination meta. */
+export const list{{pascalCase (pluralize name)}} = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { page, pageSize } = req.query as unknown as {{pascalCase name}}ListQuery;
+
+    const { items, total } = await {{pascalCase name}}Service.list({ page, pageSize });
+
+    const pagination: PaginationMeta = {
+      total,
+      page,
+      pageSize,
+      totalPages: Math.ceil(total / pageSize) || 1,
+    };
+
+    return res.ok(transform(items, {{camelCase name}}Transform), { pagination });
+  },
+);
+
+/** GET /{{kebabCase (pluralize name)}}/:id — fetch one. */
+export const get{{pascalCase name}}ById = asyncHandler(
+  async (req: Request, res: Response) => {
+    const found = await {{pascalCase name}}Service.getById(req.params.id);
+    return res.ok(transform(found, {{camelCase name}}Transform));
+  },
+);
+
+/** POST /{{kebabCase (pluralize name)}} — create (201). */
+export const create{{pascalCase name}} = asyncHandler(
+  async (req: Request, res: Response) => {
+    if (!req.user) throw new AuthenticationError();
+    const body = req.body as Create{{pascalCase name}}Body;
+
+    const created = await {{pascalCase name}}Service.create(req.user.id, body);
+
+    res.status(201);
+    return res.ok(transform(created, {{camelCase name}}Transform));
+  },
+);
+
+/** PATCH /{{kebabCase (pluralize name)}}/:id — update. Guarded by requireOwnership. */
+export const update{{pascalCase name}} = asyncHandler(
+  async (req: Request, res: Response) => {
+    const body = req.body as Update{{pascalCase name}}Body;
+    const updated = await {{pascalCase name}}Service.update(req.params.id, body);
+    return res.ok(transform(updated, {{camelCase name}}Transform));
+  },
+);
+
+/** DELETE /{{kebabCase (pluralize name)}}/:id — remove. Guarded by requireOwnership. */
+export const remove{{pascalCase name}} = asyncHandler(
+  async (req: Request, res: Response) => {
+    await {{pascalCase name}}Service.remove(req.params.id);
+    return res.ok({ id: req.params.id });
+  },
+);

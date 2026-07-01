@@ -1,0 +1,32 @@
+# Keep the build context small and reproducible: everything the image needs is
+# installed/generated inside the Dockerfile, not copied from the host.
+node_modules
+dist
+coverage
+logs
+uploads
+
+# Local env / secrets — provided at runtime via env_file / -e, never baked in.
+.env
+.env.local
+.env.*.local
+
+# VCS / CI / editor cruft
+.git
+.gitignore
+.github
+.scratch
+.DS_Store
+*.log
+
+# Docs & tests aren't needed in the runtime image.
+docs
+test
+**/*.test.ts
+**/*.smoke.test.ts
+
+# Local dev tooling
+nodemon.json
+Dockerfile
+docker-compose.yml
+.dockerignore

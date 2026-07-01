@@ -80,3 +80,7 @@ model Transaction {
   @@index([resourceId])
   @@index([status])
 }
+
+// plop-model-anchor
+
+

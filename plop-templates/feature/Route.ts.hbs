@@ -1,0 +1,58 @@
+import { Router } from "express";
+import { authenticate } from "../middlewares/authenticate";
+import { requireOwnership } from "../middlewares/authorize";
+import { validate } from "../middlewares/validate";
+import {
+  create{{pascalCase name}}Schema,
+  update{{pascalCase name}}Schema,
+  {{camelCase name}}ListQuerySchema,
+} from "../validators/{{camelCase name}}.Validator";
+import {
+  list{{pascalCase (pluralize name)}},
+  get{{pascalCase name}}ById,
+  create{{pascalCase name}},
+  update{{pascalCase name}},
+  remove{{pascalCase name}},
+} from "../controllers/{{camelCase name}}.Controller";
+
+/**
+ * {{pascalCase name}} routes. Mounted at /{{kebabCase (pluralize name)}} in src/routes/index.ts.
+ *
+ * Chain per endpoint: authenticate -> (validate | requireOwnership) -> controller.
+ * requireOwnership("{{camelCase name}}") loads the record and asserts ownerId === req.user.id
+ * (ADMIN bypasses) before update/delete run.
+ */
+const router = Router();
+
+router.get(
+  "/",
+  authenticate,
+  validate({{camelCase name}}ListQuerySchema, "query"),
+  list{{pascalCase (pluralize name)}},
+);
+
+router.get("/:id", authenticate, get{{pascalCase name}}ById);
+
+router.post(
+  "/",
+  authenticate,
+  validate(create{{pascalCase name}}Schema),
+  create{{pascalCase name}},
+);
+
+router.patch(
+  "/:id",
+  authenticate,
+  requireOwnership("{{camelCase name}}"),
+  validate(update{{pascalCase name}}Schema),
+  update{{pascalCase name}},
+);
+
+router.delete(
+  "/:id",
+  authenticate,
+  requireOwnership("{{camelCase name}}"),
+  remove{{pascalCase name}},
+);
+
+export default router;

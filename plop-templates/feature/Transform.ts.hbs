@@ -1,0 +1,35 @@
+/**
+ * {{pascalCase name}} transformer — a pure function mapping a DB row to its API shape.
+ * Applied via transform() before enveloping so raw Prisma rows never leak. Drop
+ * internal/sensitive columns here and rename fields for the public contract.
+ *
+ * The input shape mirrors the generated Prisma model (see plop-templates/model.hbs).
+ * If you add columns to the model, widen {{pascalCase name}}Row and expose them below.
+ */
+
+export interface {{pascalCase name}}Row {
+  id: string;
+  ownerId: string;
+  name: string;
+  description: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface {{pascalCase name}}Dto {
+  id: string;
+  ownerId: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const {{camelCase name}}Transform = (row: {{pascalCase name}}Row): {{pascalCase name}}Dto => ({
+  id: row.id,
+  ownerId: row.ownerId,
+  name: row.name,
+  description: row.description,
+  createdAt: row.createdAt.toISOString(),
+  updatedAt: row.updatedAt.toISOString(),
+});
