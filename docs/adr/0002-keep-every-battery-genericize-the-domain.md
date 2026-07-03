@@ -1,6 +1,6 @@
 # Keep every battery; replace the parking domain with a generic Resource + Transaction example
 
-`parkhit-backend`'s subsystems are entangled with its parking domain: Stripe charges a
+`the source app`'s subsystems are entangled with its parking domain: Stripe charges a
 "booking", the PDF generator renders a "contract", emails announce "réservation confirmée". We
 decided to **keep every subsystem** (Stripe, PDF/Puppeteer, Bull queues, email, uploads, auth,
 caching, RBAC) but **strip the parking domain entirely**, re-homing the machinery on two neutral

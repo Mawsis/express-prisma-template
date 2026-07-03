@@ -1,8 +1,10 @@
 # CLAUDE.md — orientation for AI agents (and humans)
 
 > Thin pointer file. It orients you in one screen, then links into `docs/`.
-> Also exposed as `AGENTS.md` (same content, cross-tool standard). Read this
-> before generating code, then read `docs/conventions.md`.
+> Duplicated verbatim as `AGENTS.md` (the cross-tool standard) — a symlink
+> doesn't render as markdown on GitHub, so this is a real copy. **Keep the two
+> in sync**; if you edit one, edit the other. Read this before generating
+> code, then read `docs/conventions.md`.
 
 This is an **AI-navigable, batteries-included Express + TypeScript + Prisma
 backend template**. Its whole point is predictability: every feature is a

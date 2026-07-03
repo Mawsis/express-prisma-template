@@ -1,8 +1,9 @@
 # CONTEXT — ExpressTemplate
 
 An opinionated, AI-navigable Express + TypeScript + Prisma backend template, extracted from
-the production `parkhit-backend` codebase (264 commits, Dec 2024–Dec 2025). The template keeps
-the proven "bones" of that codebase and sheds its organic sprawl.
+a private production codebase (a parking-marketplace backend, referred to below as "the source
+app" — 264 commits, Dec 2024–Dec 2025). The template keeps the proven "bones" of that codebase
+and sheds its organic sprawl.
 
 ## Decision index
 
@@ -15,6 +16,7 @@ the proven "bones" of that codebase and sheds its organic sprawl.
 | 5 | Controllers may query; guarded by a hard file-length lint | 0005 |
 | 6 | Mocked-Prisma unit tests + a few real-DB smoke tests | 0006 |
 | 7 | Pluggable storage: local default, S3-ready | 0007 |
+| 8 | `Transaction.amount` is an integer (cents), not a Float | 0008 |
 
 Non-ADR decisions (no material trade-off): `{success,data,error,meta}` envelope; `ADMIN`/`USER`
 + `requireOwnership`; four security fixes (env validation, CORS allowlist, drop `xss-clean`/
@@ -40,7 +42,7 @@ are the same ones the [[Batteries]] demonstrate and the CLI depends on.
 
 ## Scope: keep everything, genericize it
 
-No subsystem from `parkhit-backend` is dropped. Every battery is **kept and remodeled from
+No subsystem from `the source app` is dropped. Every battery is **kept and remodeled from
 parking-specific to domain-generic** so it drops into any app (see ADR-0002):
 
 - Stripe payments — kept, decoupled from "booking".
@@ -70,7 +72,7 @@ logic + Prisma access), **Validator** (Zod schema), **Transformer** (DB entity �
 ### Controller/Service boundary
 Controllers **may** do simple direct Prisma reads; **business logic and multi-step / write
 operations belong in services**. This is a deliberate, zero-ceremony-CRUD choice (see ADR-0005) —
-NOT a strict "no Prisma in controllers" rule. Because this exact boundary let parkhit's
+NOT a strict "no Prisma in controllers" rule. Because this exact boundary let the source app's
 controllers grow to 3080 lines, it is backstopped by a **hard file-length lint rule** (per global
 `coding-style.md`: ~200–400 lines typical, **800 hard max**) that fails CI: the boundary is fuzzy,
 the file size is not. When a controller nears the limit, its logic must be pushed down into a
@@ -83,19 +85,19 @@ templates), background jobs (Bull), uploads (multer+sharp), caching (Redis), log
 ### Resource
 The generic example entity — an ownable "thing" in the app. Has an owner (User), supports
 uploads/attachments, and is the subject of a simple CRUD vertical slice. This is the neutral
-stand-in for parkhit's `Parking`. It exists to demonstrate the canonical [[Vertical slice]] and
+stand-in for the source app's `Parking`. It exists to demonstrate the canonical [[Vertical slice]] and
 ownership-based RBAC without any parking-specific meaning.
 
 ### Transaction
 The generic example payment event — "someone paid for something." A Transaction references a
 User and (optionally) a Resource, carries an amount, and is what the heavy batteries hang off:
 Stripe charges create it, a PDF **receipt** is generated for it, and a confirmation **email** is
-sent on completion. Neutral stand-in for parkhit's `Booking` + `Payment`. It exists so the
+sent on completion. Neutral stand-in for the source app's `Booking` + `Payment`. It exists so the
 payment / PDF / notification batteries have a self-explanatory home.
 
 ### Receipt
 The generic generated PDF document for a completed [[Transaction]]. Neutral stand-in for
-parkhit's `contract` PDF. Demonstrates the Puppeteer/EJS PDF-generation battery.
+The source app's `contract` PDF. Demonstrates the Puppeteer/EJS PDF-generation battery.
 
 ## Domain model (example, replaceable)
 
@@ -106,26 +108,26 @@ replaced when you build a real app:
 - **Resource** — ownable thing; simple CRUD slice + uploads. The 90%-case pattern an AI copies.
 - **Transaction** — payment event; the home for Stripe + PDF receipt + confirmation email.
 
-`Resource` and `Transaction` are the only worked examples. Everything else in `parkhit`
+`Resource` and `Transaction` are the only worked examples. Everything else in `the source app`
 (Invoice, Promo, Supplement, Extension, Feedback, Verification, VisitorSession, …) is dropped;
 its machinery survives generically through these two entities.
 
 ### Role
 Authorization is deliberately simple: two roles, `ADMIN` and `USER`, plus a generic
-[[Ownership guard]]. Replaces parkhit's domain-hardwired `ADMIN`/`PARKING_OWNER`/`CLIENT` and its
+[[Ownership guard]]. Replaces the source app's domain-hardwired `ADMIN`/`PARKING_OWNER`/`CLIENT` and its
 parking-specific `isParkingOwner` check.
 
 ### Ownership guard
 A single reusable middleware — `requireOwnership(model, paramName)` — that loads the record and
-checks `record.ownerId === req.user.id` (ADMIN bypasses). Replaces parkhit's per-domain owner
+checks `record.ownerId === req.user.id` (ADMIN bypasses). Replaces the source app's per-domain owner
 checks. Works for any entity that has an `ownerId`.
 
-## Security posture (fixes vs. parkhit)
+## Security posture (fixes vs. the source app)
 
-The template fixes four verifiable defects inherited from `parkhit-backend`:
+The template fixes four verifiable defects inherited from `the source app`:
 
 1. **Fail-fast env validation** — env is validated with Zod at boot; secrets have NO fallback
-   (parkhit defaulted `JWT_SECRET="default_secret"`). Missing/weak secrets crash the process.
+   (the source app defaulted `JWT_SECRET="default_secret"`). Missing/weak secrets crash the process.
 2. **Locked-down CORS** — origins come from an env allowlist (`CLIENT_URL` / comma list); the
    "reflect any origin with credentials:true" behavior and its fallback middleware are removed.
 3. **Modern security libs** — drop `xss-clean` (deprecated) and `express-mongo-sanitize`
@@ -135,8 +137,8 @@ The template fixes four verifiable defects inherited from `parkhit-backend`:
 ### Token model
 Access tokens are **short-lived** (~15 min) with a refresh flow, so the Redis-backed revocation
 blacklist can safely **fail open** during a Redis outage: a stale token self-expires in minutes.
-This replaces parkhit's single 24h token + silent fail-open (where a revoked token was honored
-for up to 24h). Adds a refresh-token endpoint parkhit lacked. See ADR-0004.
+This replaces the source app's single 24h token + silent fail-open (where a revoked token was honored
+for up to 24h). Adds a refresh-token endpoint the source app lacked. See ADR-0004.
 
 ## Response envelope
 
@@ -147,7 +149,7 @@ Every API response — success and error — uses one shape:
 ```
 
 Enforced by `res.ok(data, meta?)` and `res.fail(message, status)` helpers (a small response
-middleware). `meta` carries pagination. This replaces parkhit's drift (raw objects vs `{status,
+middleware). `meta` carries pagination. This replaces the source app's drift (raw objects vs `{status,
 data}` vs `{status, message, user}`) and matches the global `patterns.md` API-response rule. The
 error handler emits the same envelope (`{success:false, error}`), so clients and the AI parse one
 shape everywhere. Consequence: **every** controller response is enveloped; entities still pass
@@ -155,7 +157,7 @@ through their [[Transformer]] first.
 
 ## Testing strategy
 
-parkhit shipped **zero** tests (only a `jest-mock-extended` `setup.ts`) while CI ran `npm test`.
+The source app shipped **zero** tests (only a `jest-mock-extended` `setup.ts`) while CI ran `npm test`.
 The template fixes this:
 
 - **Main suite: unit tests with mocked Prisma** (`jest-mock-extended`) for services/controllers.
@@ -169,15 +171,15 @@ The template fixes this:
 Coverage threshold is NOT hard-enforced in CI (soft 80% goal); the mocked-vs-real gap is
 explicitly accepted and covered by the smoke tests. See ADR-0006.
 
-## Cleanups vs. parkhit (no trade-off; just hygiene)
+## Cleanups vs. the source app (no trade-off; just hygiene)
 
 - **Single mail path** — always enqueue via the Bull email queue; the direct `mailService.sendMail`
   path and the 4-path template-resolution fallback are removed. Templates resolve from one dir.
 - **`/health` + graceful shutdown** — `GET /health` checks DB + Redis; a SIGTERM handler drains the
-  HTTP server and Bull queues before exit (parkhit had neither).
+  HTTP server and Bull queues before exit (the source app had neither).
 - **One Express type augmentation** — `Request.user` is declared once in `src/types/`, not also
-  inline in `server.ts` (parkhit duplicated it).
-- **Rate limiter ON, Redis-backed** — enabled by default (parkhit commented it out) with a shared
+  inline in `server.ts` (the source app duplicated it).
+- **Rate limiter ON, Redis-backed** — enabled by default (the source app commented it out) with a shared
   Redis store so limits hold across instances.
 
 ## Documentation surface
@@ -194,25 +196,25 @@ explicitly accepted and covered by the smoke tests. See ADR-0006.
 
 ## Distributed-safe primitives
 
-The template targets multi-instance deploys, so parkhit's single-process primitives are replaced:
+The template targets multi-instance deploys, so the source app's single-process primitives are replaced:
 
-- **Locking**: a **Redis distributed lock** (redlock / `SET NX PX`) replaces parkhit's in-memory
+- **Locking**: a **Redis distributed lock** (redlock / `SET NX PX`) replaces the source app's in-memory
   `Map` lock (which self-admitted "use Redis in production"). Consistent with the Redis-backed rate
   limiter and token blacklist. Guards upload races (avatar/file overwrite).
 - **File storage**: a **pluggable storage interface** (`put/get/delete/url`) with a **local-disk
   driver** as the zero-config default and an **S3-compatible driver** swappable via env. Replaces
-  parkhit's local-disk-only `UPLOADS_DIR` approach, which breaks across instances without a shared
+  the source app's local-disk-only `UPLOADS_DIR` approach, which breaks across instances without a shared
   volume. Local works on day-one clone; S3 for real deploys. See ADR-0007.
 
 ## Deployment
 
 Host-agnostic. Ship a clean multi-stage **Dockerfile** + **docker-compose** (app + Postgres +
 Redis) that runs anywhere, and a CI workflow that **builds + tests + pushes an image** — with NO
-hardcoded deploy target (parkhit hardcoded SSH-into-VPS + git-pull). The user wires their own host.
+hardcoded deploy target (the source app hardcoded SSH-into-VPS + git-pull). The user wires their own host.
 
 - The Dockerfile installs **Chromium** solely for the Puppeteer PDF battery; documented as such so
   a project that drops PDF generation can drop Chromium (~150MB) too.
-- Migrations run on container start (`prisma migrate deploy`), as in parkhit.
+- Migrations run on container start (`prisma migrate deploy`), as in the source app.
 
 ## The CLI
 

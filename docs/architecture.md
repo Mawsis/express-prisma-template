@@ -37,7 +37,7 @@ Shipped wired-and-working; they double as reference implementations an AI adapts
 | Auth               | `middlewares/authenticate.ts`, `services/token.Service.ts`  |
 | Authorization      | `middlewares/authorize.ts` (`requireAdmin`, ownership)      |
 | Error terminus     | `middlewares/errorHandler.ts`                                |
-| Email / jobs       | `queues/`, `jobs/` (Bull + templates)                       |
+| Email / jobs       | `queues/` (Bull + templates)                                |
 | Uploads / storage  | `services/` + `lib/` (multer + sharp; local or S3)          |
 | PDF receipts       | `services/` (Puppeteer + EJS templates in `src/templates/`) |
 | Payments           | `services/` (Stripe, on `Transaction`)                      |
@@ -61,8 +61,7 @@ src/
 ├── utils/         # logger, errors, asyncHandler, transform
 ├── middlewares/   # envelope, validate, authenticate, authorize, errorHandler
 ├── services/      # business logic + batteries (token, storage, stripe, pdf, ...)
-├── queues/        # Bull queue definitions (email)
-├── jobs/          # queue processors
+├── queues/        # Bull queue definitions + processors (email, pdf)
 ├── lib/           # low-level helpers (storage drivers, etc.)
 ├── templates/     # .ejs email/PDF templates (copied into dist on build)
 ├── routes/        # {feature}.Route.ts     ┐

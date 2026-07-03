@@ -67,7 +67,7 @@ describe("{{pascalCase name}}Service", () => {
 
       const result = await {{pascalCase name}}Service.list({ page: 1, pageSize: 20 });
 
-      expect(result).toEqual({ items: [sampleRow], total: 1 });
+      expect(result).toEqual({ data: [sampleRow], total: 1 });
       expect(delegate.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ skip: 0, take: 20 }),
       );

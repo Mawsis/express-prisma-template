@@ -18,6 +18,7 @@ import "./config/env";
 import path from "path";
 import http from "http";
 import express, { Request, Response } from "express";
+import swaggerUi from "swagger-ui-express";
 import { env } from "./config/env";
 import prisma from "./config/prisma";
 import redis from "./config/redis";
@@ -28,6 +29,7 @@ import { applyGlobalMiddleware } from "./middlewares/globalMiddleware";
 import { errorHandler } from "./middlewares/errorHandler";
 import stripeWebhookRoutes from "./routes/stripeWebhook.Route";
 import routes from "./routes";
+import { generateOpenApiDocument } from "./docs/openapi";
 
 /**
  * Last-resort process guards. Background work (e.g. an ioredis command that was
@@ -67,6 +69,16 @@ app.get(
     res.ok(await checkHealth());
   }),
 );
+
+// 4b. OpenAPI docs — generated from the Zod validators (see src/docs/openapi.ts).
+// Gated by ENABLE_API_DOCS (default: on outside production, off in it).
+if (env.ENABLE_API_DOCS) {
+  const openApiDocument = generateOpenApiDocument();
+  app.get("/docs/openapi.json", (_req: Request, res: Response) =>
+    res.json(openApiDocument),
+  );
+  app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+}
 
 // 5. Feature routers.
 app.use("/", routes);

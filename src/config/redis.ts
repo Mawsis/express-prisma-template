@@ -6,7 +6,7 @@ import logger from "../utils/logger";
  * Single ioredis client for the app (token blacklist, cache, rate limiter, locks).
  *
  * Standardized on ioredis because redlock, rate-limit-redis and bull all expect
- * an ioredis-style client — one client stack instead of parkhit's two.
+ * an ioredis-style client — one client stack instead of the source app's two.
  *
  * Non-blocking: a Redis outage must not take the app down. `isRedisReady()` lets
  * callers degrade gracefully (e.g. the token blacklist fails open — safe because

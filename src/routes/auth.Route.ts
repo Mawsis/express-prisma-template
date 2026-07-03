@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from "express";
-import passport from "../config/passport";
+import passport, { googleOAuthEnabled } from "../config/passport";
 import { env } from "../config/env";
 import { validate } from "../middlewares/validate";
 import { authenticate } from "../middlewares/authenticate";
@@ -47,10 +47,6 @@ router.post(
   resetPassword,
 );
 
-/** True only when the Google strategy was actually registered at boot. */
-const googleEnabled = (): boolean =>
-  Boolean((passport as unknown as { _strategy: (n: string) => unknown })._strategy?.("google"));
-
 /** Graceful no-op when Google OAuth isn't configured. */
 const googleDisabled = (_req: Request, res: Response) => {
   res.fail("Google OAuth is not configured", 503);
@@ -59,7 +55,7 @@ const googleDisabled = (_req: Request, res: Response) => {
 router.get(
   "/google",
   (req: Request, res: Response, next: NextFunction) => {
-    if (!googleEnabled()) return googleDisabled(req, res);
+    if (!googleOAuthEnabled) return googleDisabled(req, res);
     return passport.authenticate("google", {
       scope: ["profile", "email"],
       session: false,
@@ -70,7 +66,7 @@ router.get(
 router.get(
   "/google/callback",
   (req: Request, res: Response, next: NextFunction) => {
-    if (!googleEnabled()) return googleDisabled(req, res);
+    if (!googleOAuthEnabled) return googleDisabled(req, res);
     return passport.authenticate("google", {
       session: false,
       failureRedirect: `${env.CLIENT_URL}/login?error=oauth_failed`,

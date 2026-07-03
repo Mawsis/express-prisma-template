@@ -3,7 +3,7 @@
  *
  * Every variable the app needs is declared in one Zod schema and parsed at import
  * time. Secrets have NO fallback: a missing or too-short JWT_SECRET / SESSION_SECRET
- * crashes the process at boot rather than silently booting insecure (the parkhit
+ * crashes the process at boot rather than silently booting insecure (the source-app
  * footgun this fixes). The exported `env` object is fully typed and frozen.
  */
 import dotenv from "dotenv";
@@ -81,6 +81,12 @@ const schema = z.object({
   MAX_ACTIVE_SESSIONS: z.coerce.number().int().positive().default(5),
 
   TRUST_PROXY: bool.default("true"),
+
+  // OpenAPI/Swagger UI at /docs. On by default outside production; an API you
+  // ship publicly should opt back in explicitly rather than expose it by accident.
+  ENABLE_API_DOCS: bool.default(
+    process.env.NODE_ENV === "production" ? "false" : "true",
+  ),
 });
 
 const parsed = schema.safeParse(process.env);

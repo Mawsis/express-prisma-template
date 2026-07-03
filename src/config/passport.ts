@@ -58,6 +58,11 @@ async function upsertGoogleUser(profile: Profile) {
   });
 }
 
+/** True when GOOGLE_CLIENT_ID/SECRET were both set at boot (so the strategy above was registered). */
+export const googleOAuthEnabled = Boolean(
+  env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET,
+);
+
 if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
   passport.use(
     new GoogleStrategy(

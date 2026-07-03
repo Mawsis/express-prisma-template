@@ -31,7 +31,7 @@ export class {{pascalCase name}}Service {
     const { page, pageSize, ownerId } = options;
     const where = ownerId ? { ownerId } : {};
 
-    const [items, total] = await Promise.all([
+    const [data, total] = await Promise.all([
       prisma.{{camelCase name}}.findMany({
         where,
         skip: (page - 1) * pageSize,
@@ -41,7 +41,7 @@ export class {{pascalCase name}}Service {
       prisma.{{camelCase name}}.count({ where }),
     ]);
 
-    return { items, total };
+    return { data, total };
   }
 
   /** Fetch one {{camelCase name}} by id, or throw NotFoundError. */

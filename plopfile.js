@@ -112,6 +112,15 @@ module.exports = function (plop) {
           path: `${base}/services/__tests__/{{camelCase name}}.Service.test.ts`,
           templateFile: "plop-templates/feature/test.ts.hbs",
         },
+        // Injection: register a starter OpenAPI path for the new slice so it
+        // shows up at /docs the moment it's generated (fill in the real request/
+        // response shapes once the slice's Validator/Transform are written).
+        {
+          type: "append",
+          path: `${base}/docs/openapi.ts`,
+          pattern: /\/\/ plop-openapi-anchor/,
+          templateFile: "plop-templates/feature/openapi.ts.hbs",
+        },
         // Injection: add the import for the mounted router (top of the file).
         {
           type: "append",

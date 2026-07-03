@@ -22,7 +22,10 @@ module.exports = {
 
   clearMocks: true,
 
-  // Coverage is a soft 80% goal (ADR-0006): reported, not CI-enforced.
+  // 80% is the long-term goal (ADR-0006); this floor is the measured baseline
+  // minus a few points of headroom, enforced in CI so coverage cannot regress
+  // silently. Raise it as more of the wiring-heavy layers (routes, passport,
+  // middlewares like cache/security/upload) grow tests.
   collectCoverageFrom: [
     "src/**/*.ts",
     "!src/**/*.d.ts",
@@ -31,4 +34,12 @@ module.exports = {
     "!src/server.ts",
   ],
   coverageDirectory: "coverage",
+  coverageThreshold: {
+    global: {
+      statements: 42,
+      branches: 30,
+      functions: 45,
+      lines: 41,
+    },
+  },
 };

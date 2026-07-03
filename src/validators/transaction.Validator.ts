@@ -9,7 +9,10 @@ import { z } from "zod";
 
 export const createCheckoutSchema = z.object({
   resourceId: z.string().uuid().optional(),
-  amount: z.number().positive("amount must be greater than 0"),
+  amount: z
+    .number()
+    .int("amount must be an integer in the smallest currency unit (cents)")
+    .positive("amount must be greater than 0"),
   currency: z
     .string()
     .trim()

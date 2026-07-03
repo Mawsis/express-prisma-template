@@ -65,7 +65,8 @@ model Transaction {
   id              String            @id @default(uuid())
   userId          String
   resourceId      String?
-  amount          Float
+  /// Smallest currency unit (cents). Stripe's own unit — never a Float for money.
+  amount          Int
   currency        String            @default("usd")
   status          TransactionStatus @default(PENDING)
   stripeSessionId String?           @unique

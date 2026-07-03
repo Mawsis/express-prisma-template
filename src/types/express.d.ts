@@ -2,7 +2,7 @@ import { Role } from "@prisma/client";
 import { ResponseMeta } from "./api";
 
 /**
- * The single Express type augmentation for the whole app (parkhit duplicated this).
+ * The single Express type augmentation for the whole app (the source app duplicated this).
  * - req.user / req.tokenJti are populated by the auth middleware.
  * - res.ok / res.fail are installed by the envelope middleware.
  */

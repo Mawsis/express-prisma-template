@@ -11,6 +11,7 @@ export interface TransactionEntity {
   id: string;
   userId: string;
   resourceId: string | null;
+  /** Smallest currency unit (cents) — matches the Prisma column. */
   amount: number;
   currency: string;
   status: Transaction["status"];

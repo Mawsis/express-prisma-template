@@ -39,7 +39,7 @@ CREATE TABLE "Transaction" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "resourceId" TEXT,
-    "amount" DOUBLE PRECISION NOT NULL,
+    "amount" INTEGER NOT NULL,
     "currency" TEXT NOT NULL DEFAULT 'usd',
     "status" "TransactionStatus" NOT NULL DEFAULT 'PENDING',
     "stripeSessionId" TEXT,

@@ -1,0 +1,15 @@
+
+// TODO: replace z.object({}) below with the real {{pascalCase name}} request/response
+// shapes (mirror the Zod schemas in {{camelCase name}}.Validator.ts and the DTO in
+// {{camelCase name}}.Transform.ts), same pattern as the Resource/Transaction paths above.
+registry.registerPath({
+  method: "get",
+  path: "/{{kebabCase (pluralize name)}}",
+  description: "TODO: describe the {{pascalCase name}} list endpoint.",
+  tags: ["{{pascalCase (pluralize name)}}"],
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  responses: {
+    200: { description: "TODO", content: { "application/json": { schema: envelope(z.array(z.object({}))) } } },
+    ...errorResponses,
+  },
+});

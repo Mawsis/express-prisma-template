@@ -9,10 +9,10 @@ import {
 } from "../validators/{{camelCase name}}.Validator";
 import {
   list{{pascalCase (pluralize name)}},
-  get{{pascalCase name}}ById,
+  get{{pascalCase name}},
   create{{pascalCase name}},
   update{{pascalCase name}},
-  remove{{pascalCase name}},
+  delete{{pascalCase name}},
 } from "../controllers/{{camelCase name}}.Controller";
 
 /**
@@ -31,7 +31,7 @@ router.get(
   list{{pascalCase (pluralize name)}},
 );
 
-router.get("/:id", authenticate, get{{pascalCase name}}ById);
+router.get("/:id", authenticate, get{{pascalCase name}});
 
 router.post(
   "/",
@@ -52,7 +52,7 @@ router.delete(
   "/:id",
   authenticate,
   requireOwnership("{{camelCase name}}"),
-  remove{{pascalCase name}},
+  delete{{pascalCase name}},
 );
 
 export default router;

@@ -1,6 +1,6 @@
 # File uploads go through a pluggable storage interface (local default, S3-ready)
 
-parkhit-backend writes uploads to local disk (`UPLOADS_DIR`, served via `express.static`), which
+The source app writes uploads to local disk (`UPLOADS_DIR`, served via `express.static`), which
 does not survive container restarts and breaks across multiple instances without a shared volume —
 the same single-process limitation as its in-memory lock. The template introduces a small
 **storage interface** (`put / get / delete / url`) with a **local-disk driver** as the zero-config
@@ -13,5 +13,5 @@ frictionless; S3 makes real multi-instance deploys correct without code changes.
   this explains why.
 - Static-file serving for the local driver stays, but URLs are produced by the driver so S3 signed
   URLs slot in transparently.
-- Pairs with the Redis distributed lock (both replace parkhit single-process primitives for the
+- Pairs with the Redis distributed lock (both replace the source app single-process primitives for the
   multi-instance target).

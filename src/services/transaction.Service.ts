@@ -69,7 +69,9 @@ export class TransactionService {
           quantity: 1,
           price_data: {
             currency: resolvedCurrency,
-            unit_amount: Math.round(amount * 100),
+            // amount is already the smallest currency unit (cents) — Stripe's
+            // own unit_amount, so no conversion here (see ADR-0008).
+            unit_amount: amount,
             product_data: { name: `Transaction ${transaction.id}` },
           },
         },
@@ -119,7 +121,10 @@ export class TransactionService {
     });
 
     const date = format(transaction.updatedAt, "PPP");
-    const amountLabel = transaction.amount.toFixed(2);
+    // amount is stored in cents; divide back to a major-unit display string.
+    // NOTE: this assumes a 2-decimal currency (like USD) — zero-decimal
+    // currencies (e.g. JPY) would need a currency-aware formatter here.
+    const amountLabel = (transaction.amount / 100).toFixed(2);
 
     // PDF receipt (template "receipt") — attached + emailed to the payer.
     await enqueuePdf({

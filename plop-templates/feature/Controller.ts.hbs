@@ -25,7 +25,7 @@ export const list{{pascalCase (pluralize name)}} = asyncHandler(
   async (req: Request, res: Response) => {
     const { page, pageSize } = req.query as unknown as {{pascalCase name}}ListQuery;
 
-    const { items, total } = await {{pascalCase name}}Service.list({ page, pageSize });
+    const { data, total } = await {{pascalCase name}}Service.list({ page, pageSize });
 
     const pagination: PaginationMeta = {
       total,
@@ -34,12 +34,12 @@ export const list{{pascalCase (pluralize name)}} = asyncHandler(
       totalPages: Math.ceil(total / pageSize) || 1,
     };
 
-    return res.ok(transform(items, {{camelCase name}}Transform), { pagination });
+    return res.ok(transform(data, {{camelCase name}}Transform), { pagination });
   },
 );
 
 /** GET /{{kebabCase (pluralize name)}}/:id — fetch one. */
-export const get{{pascalCase name}}ById = asyncHandler(
+export const get{{pascalCase name}} = asyncHandler(
   async (req: Request, res: Response) => {
     const found = await {{pascalCase name}}Service.getById(req.params.id);
     return res.ok(transform(found, {{camelCase name}}Transform));
@@ -69,7 +69,7 @@ export const update{{pascalCase name}} = asyncHandler(
 );
 
 /** DELETE /{{kebabCase (pluralize name)}}/:id — remove. Guarded by requireOwnership. */
-export const remove{{pascalCase name}} = asyncHandler(
+export const delete{{pascalCase name}} = asyncHandler(
   async (req: Request, res: Response) => {
     await {{pascalCase name}}Service.remove(req.params.id);
     return res.ok({ id: req.params.id });

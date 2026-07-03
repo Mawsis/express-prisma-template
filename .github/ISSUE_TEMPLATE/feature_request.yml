@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an improvement to the template or its conventions
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the gap?
+      description: What can't you cleanly do with the template today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: How should the template, CLI, or docs change? Does it fit the existing five-layer slice pattern, or does it need a new convention?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

@@ -9,3 +9,4 @@ uploads/
 .DS_Store
 .scratch/
 prisma/migrations/dev.db*
+.claude/
