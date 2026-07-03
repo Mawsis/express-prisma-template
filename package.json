@@ -72,7 +72,7 @@
     "nodemailer": "^6.10.0",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
-    "puppeteer": "^24.9.0",
+    "puppeteer": "^25.3.0",
     "rate-limit-redis": "^4.2.0",
     "redlock": "^5.0.0-beta.2",
     "sanitize-html": "^2.14.0",
